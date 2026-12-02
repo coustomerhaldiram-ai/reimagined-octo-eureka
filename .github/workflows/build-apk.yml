@@ -21,12 +21,15 @@ steps:
 
   - name: Set up Android SDK
     uses: android-actions/setup-android@v3
+    with:
+      api-level: 34
+      build-tools: '34.0.0'
 
   - name: Generate Complete Android Project Structure
     run: |
+      set -e
       mkdir -p app/src/main/java/com/shivani/companion
 
-      # Copy MainActivity.kt from root (or ShivaniBackgroundApp.kt) into package folder
       if [ -f "MainActivity.kt" ]; then
         cp MainActivity.kt app/src/main/java/com/shivani/companion/MainActivity.kt
       elif [ -f "ShivaniBackgroundApp.kt" ]; then
@@ -36,14 +39,12 @@ steps:
         exit 1
       fi
 
-      # 1. Create gradle.properties
       cat << 'EOF' > gradle.properties
       org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
       android.useAndroidX=true
       kotlin.code.style=official
       EOF
 
-      # 2. Create settings.gradle
       cat << 'EOF' > settings.gradle
       pluginManagement {
           repositories {
@@ -63,7 +64,6 @@ steps:
       include ':app'
       EOF
 
-      # 3. Create root build.gradle
       cat << 'EOF' > build.gradle
       plugins {
           id 'com.android.application' version '8.5.2' apply false
@@ -71,7 +71,6 @@ steps:
       }
       EOF
 
-      # 4. Create app/build.gradle
       cat << 'EOF' > app/build.gradle
       plugins {
           id 'com.android.application'
@@ -112,7 +111,6 @@ steps:
       }
       EOF
 
-      # 5. Create AndroidManifest.xml with 24/7 Mic Service & AppCompat Theme
       cat << 'EOF' > app/src/main/AndroidManifest.xml
       <?xml version="1.0" encoding="utf-8"?>
       <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -150,8 +148,11 @@ steps:
       </manifest>
       EOF
 
-  - name: Build Debug APK
-    run: gradle assembleDebug
+  - name: Install Gradle & Build Debug APK
+    run: |
+      set -e
+      sudo apt-get update -qq && sudo apt-get install -y -qq gradle
+      gradle assembleDebug --no-daemon
 
   - name: Upload Shivani APK
     uses: actions/upload-artifact@v4
